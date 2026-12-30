@@ -8,13 +8,13 @@ ElevaMap follows a **multi-repository topology**. Because component licenses are
 
 | Repository | License | Role | Upstream Origin | Streaming Status |
 |---|---|---|---|---|
-| [`DistantHill/ElevaMap`](https://github.com/DistantHill/ElevaMap/tree/v1.0.0) | `LicenseRef-MITNC-1.1` | Umbrella supervisor, `floor_reasoner`, `cpp/floor_core`, benchmarks | Original repository | N/A |
-| [`DistantHill/FAST-LIVO2`](https://github.com/DistantHill/FAST-LIVO2/tree/v1.0.0) | `GPL-2.0-only` | Online 2-DOF gravity prior, Opt A&ndash;D2, canonical Mid-360 runtime configs | `Robotic-Developer-Road/FAST-LIVO2` | `streaming_en: false` default, sim-only |
-| [`DistantHill/rpg_vikit`](https://github.com/DistantHill/rpg_vikit/tree/v1.0.0) | `GPLv3` + NC notice | Vision utilities required to build `FAST-LIVO2` | `Robotic-Developer-Road/rpg_vikit` | N/A |
-| [`DistantHill/mid360-handhold-kit`](https://github.com/DistantHill/mid360-handhold-kit/tree/v1.0.0) | Mixed `GPL-2.0-only` / `MIT` | Mid-360 driver and ROS stack, sync-board firmware, IDL stub | Standalone release | N/A |
-| [`DistantHill/odin1-fast-lio`](https://github.com/DistantHill/odin1-fast-lio/tree/v1.0.0) | `GPL-2.0-only` | Standalone `LID_TYPE=5` Odin1 parser, launch, configs, `livox_interfaces` | `hku-mars/FAST_LIO` | N/A |
+| [`DistantHill/ElevaMap`](https://github.com/DistantHill/ElevaMap/tree/v1.0.0) | `LicenseRef-MITNC-1.1` | Umbrella supervisor, `floor_reasoner`, `cpp/floor_core`, benchmarks | Original repository | — |
+| [`DistantHill/FAST-LIVO2`](https://github.com/DistantHill/FAST-LIVO2/tree/v1.0.0) | `GPL-2.0-only` | Online 2-DOF gravity prior, canonical Mid-360 runtime configs | `Robotic-Developer-Road/FAST-LIVO2` | `streaming_en: false` default, sim-only |
+| [`DistantHill/rpg_vikit`](https://github.com/DistantHill/rpg_vikit/tree/v1.0.0) | `GPLv3` + NC notice | Vision utilities required to build `FAST-LIVO2` | `Robotic-Developer-Road/rpg_vikit` | — |
+| [`DistantHill/mid360-handhold-kit`](https://github.com/DistantHill/mid360-handhold-kit/tree/v1.0.0) | Mixed `GPL-2.0-only` / `MIT` | Mid-360 driver and ROS stack, sync-board firmware, IDL stub | Standalone release | — |
+| [`DistantHill/odin1-fast-lio`](https://github.com/DistantHill/odin1-fast-lio/tree/v1.0.0) | `GPL-2.0-only` | Standalone `LID_TYPE=5` Odin1 parser, launch, configs, `livox_interfaces` | `hku-mars/FAST_LIO` | — |
 
-<sub>Umbrella code is source-available and not OSI-approved open source. All external repositories should be pinned by release tag once tagged, rather than floating branch heads or rewritten commit hashes.</sub>
+Umbrella code is source-available and not OSI-approved open source. External repositories are pinned by immutable release tag rather than floating branch heads.
 
 ---
 
@@ -30,14 +30,14 @@ ElevaMap follows a **multi-repository topology**. Because component licenses are
 
 - **Upstream:** `Robotic-Developer-Road/FAST-LIVO2`, branch `humble`.
 - **License:** `GPL-2.0-only`. Upstream carries a stale `<license>BSD</license>` tag in `package.xml`, which is corrected to `GPL-2.0-only` in the fork.
-- **Additions:** Online 2-DOF gravity prior, Opt A&ndash;D2 adjustments, and canonical Mid-360 runtime configurations including `handhold_opt_ad.yaml`.
+- **Additions:** Online 2-DOF gravity prior, memory optimizations, and canonical Mid-360 runtime configurations including `handhold_opt_ad.yaml`.
 - **Streaming Disclosure:** `streaming_en` defaults to `false` in runtime configs. Streaming submap output has zero real-bag runs to date and is **simulation-validated only**.
-- **Timeline Note:** The real-world demo capture `20261228_143512` predates the online 2-DOF gravity prior and Opt A&ndash;D2 commit, so its leveling curve reflects offline pure-gravity pose-graph leveling rather than the online prior.
+- **Timeline Note:** The Mid-360 capture of session `20261228_143512` predates the online 2-DOF gravity prior commit, so its leveling curve reflects offline pure-gravity pose-graph leveling rather than the online prior.
 
 ### 3. `rpg_vikit` Fork
 
 - **Upstream:** `Robotic-Developer-Road/rpg_vikit`, branch `main`.
-- **License Status:** Upstream contains **no root `LICENSE` file**. Individual `vikit_common` and `vikit_ros` `package.xml` manifests declare `GPLv3`, `vikit_py/package.xml` declares `TODO: License declaration`, and the upstream README adds a Usage Policy restricting software to educational and research purposes only with no commercial use.
+- **License Status:** Upstream contains **no root `LICENSE` file**. Individual `vikit_common` and `vikit_ros` `package.xml` manifests write `GPLv3` without `-only` or `-or-later`, `vikit_py/package.xml` declares `TODO: License declaration`, and the upstream README adds a Usage Policy restricting software to educational and research purposes only with no commercial use.
 - **Disclosure:** No new license is added by the fork. The combination of `GPLv3` `rpg_vikit`, `GPL-2.0-only` `FAST-LIVO2`, and the upstream non-commercial Usage Policy represents unresolved upstream license inconsistencies; **no commercial-use clearance is promised**.
 
 ### 4. `mid360-handhold-kit` Standalone Release
@@ -53,7 +53,7 @@ ElevaMap follows a **multi-repository topology**. Because component licenses are
 | Third-party firmware dependencies | `Apache-2.0` / `MIT` / BSD / `GPL-3.0` + runtime exc. | CMSIS `Apache-2.0`, TinyUSB `MIT`, `newlib-nano` BSD-style, `libgcc` `GPL-3.0` with GCC Runtime Exception |
 | `livox_ros_driver2` IDL stub | `MIT` | Interface definitions only |
 
-<sub>The vendor hardware kit snapshot lacked Git history, so exact upstream commit provenance for bundled kit additions cannot be verified from Git metadata.</sub>
+The vendor hardware kit snapshot lacked Git history, so exact upstream commit provenance for bundled kit additions cannot be verified from Git metadata.
 
 ### 5. `odin1-fast-lio`
 

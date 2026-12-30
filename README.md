@@ -2,7 +2,7 @@
 
 <h1>ElevaMap</h1>
 
-<p>From drifting point clouds to floor-aware semantic maps and cloud-guided navigation</p>
+<p>Barometer-free floor semantics and elevator-robust Z tracking for multi-floor LiDAR-inertial SLAM</p>
 
 <p>
   <a href="cpp/floor_core/README.md"><img src="https://img.shields.io/badge/Core-C%2B%2B20%20Zero%20Deps-1D5B9B?style=flat-square" alt="Core C++20 Zero Deps"></a>
@@ -12,13 +12,17 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-64748B?style=flat-square" alt="License MITNC-1.1"></a>
 </p>
 
+<p>Edge perception is implemented and bag-validated. Cloud navigation via <code>LingBot-Map</code> V1 and <code>LingBot-Navi</code> is planned.</p>
+
 <p>
   <a href="#multi-floor-results">Results</a> &middot;
   <a href="#overview">Overview</a> &middot;
   <a href="#benchmarks">Benchmarks</a> &middot;
   <a href="#companion-repos">Companion Repos</a> &middot;
   <a href="#roadmap">Roadmap</a> &middot;
-  <a href="#quick-start">Quick Start</a>
+  <a href="#quick-start">Quick Start</a> &middot;
+  <a href="#limitations">Limitations</a> &middot;
+  <a href="#license">License</a>
 </p>
 
 </div>
@@ -30,10 +34,10 @@
 ### Real-World Indoor Run
 
 <p align="center">
-  <img src="docs/media/hero_real.gif" alt="Real-world Mid-360 and RGB indoor run showing elevator transition detection, floor semantics, and IMU-coupled Z-axis trajectory" width="100%">
+  <img src="docs/media/hero_real.gif" alt="Real-world single Odin1 indoor run showing dynamic 1F-5F SPRT floor locking, closed-cabin elevator transition, and Z-axis point-cloud map" width="100%">
 </p>
 
-Single synchronized Mid-360 and RGB recording demonstrating elevator-transition detection and floor-sign semantics fused with IMU motion for stable floor and Z-axis tracking. Recorded prior to the online 2-DOF gravity prior in `FAST-LIVO2`, so the trajectory uses offline gravity pose-graph leveling. Watch the [full real-world MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_real.mp4).
+Single Odin1 recording `20261228_143512` running the full floor-semantics stack end to end: dynamic `1F–5F` SPRT posteriors lock `4F`, a closed-cabin elevator ride down is tracked by `L2`, `L3`, and `VzFSM` at `-4.34 m` against a `-4.22 m` reference, and the system re-locks `3F` for `2` of `2` floors locked. Watch the [full real-world MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_real.mp4).
 
 ### Gazebo 3-Floor Simulation
 
@@ -41,13 +45,14 @@ Single synchronized Mid-360 and RGB recording demonstrating elevator-transition 
   <img src="docs/media/hero_sim.gif" alt="Gazebo 3-floor corridor simulation passing 6/6 multi-floor verification checks with sequential floor locking and Z-axis alignment" width="100%">
 </p>
 
-Headless Gazebo 3-floor corridor simulation: **6/6 verification checks passed**, locking `2F` and `3F` in sequence with Z-axis alignment. Watch the [full simulation MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_sim.mp4).
+Headless Gazebo 3-floor corridor simulation: **6 of 6 verification checks passed**, locking `2F` and `3F` in sequence with Z-axis alignment. Watch the [full simulation MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_sim.mp4).
 
 <details>
-<summary>Run provenance and disclosures</summary>
+<summary>Run details</summary>
 
-- **Real-world run (`20261228_143512`):** Single-bag, single-clock capture recorded on 2026-12-28 at 14:35, before the online 2-DOF gravity prior and Opt A&ndash;D2 commit in `FAST-LIVO2`; displays offline pure-gravity pose-graph leveling with median tilt shifting from `0.9°` to `0.8°`. Includes a real `2.70 s` odometry blackout at `40.90&ndash;43.60 s` and a closed-cabin elevator ride at `292.0&ndash;304.0 s`. Vending posters and site signage are blurred and redacted; no GPS or site names are shown. Dense evaluation stayed `PENDING` at uniform `P_max = 0.083` with zero fabricated locks; `FAST-LIVO2` streaming export defaults to `streaming_en: false` and is simulation-validated only.
-- **Simulation run (`case1_standard`):** Clean headless re-run under loopback DDS isolation, reported separately from the archived 3-case GUI table below; `max |Z_err| = 0.120 m`, locking `2F` and `3F` under grammar `F_RR`. `fastlivo_mapping` logged expected `rc=-11` SIGSEGV exits during `in_cabin_stationary_pre_accel` submap cuts.
+- Real-world run `odin1/20261228_143512`: single bag, single clock, progressing from uniform `8.3%` across `1F–5F` to `3F` `PENDING` at `93.7%`, stair Z-reset up, `4F` `TRANSIT` at `97.4%`, `LOCKED 4F` at `99.9%` under `F_RR`, closed-elevator `w02` ride down with `L2`, `L3`, and `VzFSM` `zupt_dz = -4.336 m` vs `-4.217 m` reference, and `LOCKED 3F` at `99.9%`.
+- Replay settings disclosed: `ocr_stride_s = 0.35`, `min_laplacian_var = 12.0`, and `max_angular_vel_rad_s = 2.5 rad/s`; under the default `0.35 rad/s` gate, Go2 trot body oscillation filtered `180` of `246` OCR frames. Vending signage is blurred; no GPS or site names appear.
+- Simulation run `case1_standard`: clean headless re-run under loopback DDS isolation, max `|Z_err|` `0.120 m`, locking `2F` and `3F` under grammar `F_RR`. It is separate from Benchmark 2; `fastlivo_mapping` logged expected `rc=-11` SIGSEGV exits during `in_cabin_stationary_pre_accel` submap cuts.
 
 </details>
 
@@ -55,17 +60,35 @@ Headless Gazebo 3-floor corridor simulation: **6/6 verification checks passed**,
 
 ## Overview
 
-ElevaMap is a source-available, barometer-free, read-only perception and multi-floor SLAM supervision framework for ROS 2 Humble. It binds metric LiDAR-inertial submaps to semantic floor indices using zero-training visual doorplate OCR, pluggable-grammar Bayesian Sequential Probability Ratio Testing, LiDAR-and-sticker elevator gating, and an opt-in gravity-aligned vertical-velocity state machine. It publishes zero locomotion commands.
+ElevaMap tells a LiDAR-inertial SLAM stack which floor it is on, without a barometer. It reads doorplate numbers from RGB frames with zero-training OCR and accumulates them with a sequential probability ratio test. When an elevator ride changes the floor, it cuts a new submap. Rides are detected from LiDAR geometry, door and sticker cues, and an optional IMU vertical-velocity state machine that keeps the Z axis consistent across rides. ElevaMap is read-only: it supervises SLAM and publishes floor labels and submap manifests, never locomotion commands.
+
+The core math also ships as a clean-room, zero-dependency C++20 reference library. The live robot supervisor is Python on ROS 2 Humble. A cloud layer combining `LingBot-Map` V1 and `LingBot-Navi` is planned and not implemented. The license, `MITNC-1.1`, is source-available and not OSI-approved open source; it excludes the parties named in Section 2 of [LICENSE](LICENSE).
 
 <p align="center">
   <img src="docs/media/system_overview_io.png" alt="ElevaMap inputs, ROS 2 Python and C++20 hub, and implemented versus planned outputs" width="100%">
 </p>
 
-<sub>Inputs, hub, and outputs overview. Cards marked <b>NOW</b> reflect implemented edge capabilities validated on recorded bags, simulation, or unit and parity tests; <b>PLANNED</b> cards mark next-stage cloud semantic navigation not yet implemented.</sub>
+Inputs, hub, and outputs overview. Cards marked **NOW** reflect implemented edge capabilities validated on recorded bags, simulation, or unit and parity tests; **PLANNED** cards mark next-stage cloud semantic navigation that is not yet implemented.
 
-- **Python Core & ROS 2 Wrapper** &mdash; ROS-free `floor_reasoner/` implements asynchronous OCR gating, `SPRTFloorReasoner`, `CabinEnclosureGate`, `SlidingDoorEnterDetector`, `ElevatorStickerClassifier`, opt-in `VzVarianceElevatorFSM`, and sensor adapters; `ros/` hosts the process-isolated submap supervisor nodes; `sim/` holds procedural doorplate assets and generator; `tools/` holds offline bag evaluation CLI.
-- **C++20 Reference Core** &mdash; `cpp/floor_core/` provides a clean-room, zero-dependency, header-only C++20 implementation of sequential floor inference, `VzVarianceElevatorFSM`, and `SO(3)` 2-DOF gravity alignment under `LicenseRef-MITNC-1.1`. It passes `3,402/3,402` unit checks and Python golden-trace parity at max absolute delta `8.549e-15`; Python remains the live robot supervisor.
-- **External SLAM & Driver Ecosystem** &mdash; GPL-2.0 and upstream-licensed odometry, driver, and math forks live in separate repositories listed in [Companion Repos](#companion-repos) and are linked rather than vendored or submoduled into this `MITNC-1.1` tree.
+### At a Glance
+
+- **C++20 reference core:** `3,402` of `3,402` unit checks pass; golden-trace parity max delta vs Python is `8.549e-15`.
+- **Gazebo 3-floor simulation:** `6` of `6` verification checks pass in all `3` archived cases.
+- **Real Odin1 replay, Benchmark 3:** sequence `143512` moves from misbinding `3F` to `LOCKED 4F` with `1` submap cut after fixes.
+- **9 real elevator rides, Benchmark 6:** `L3` and `VzFSM` each hit `8` of `9` rides with `0` non-ride hits; `hybrid_or` hits `9` of `9` with `2` non-ride hits.
+- **Vs `Elevator-LIO`, Benchmark 5:** `VzFSM` detects `45` of `66` rides against `59` of `66` for C++ `Elevator-LIO`, while running IMU-only on rigid-mount Odin1 sequences where raw `a_std` never fires.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| `L1` | `CabinEnclosureGate`, LiDAR close-range enclosure ratio hold for at least `3.0 s` |
+| `L2` | `SlidingDoorEnterDetector`, localized LiDAR sliding-door close while stationary |
+| `L3` | `ElevatorStickerClassifier`, on-demand cabin-entry OCR for elevator safety stickers; up to `3` shots spaced `1.5 s` |
+| `a_std` | Windowed accelerometer standard deviation; `legacy_astd` stillness threshold is `< 0.15 m/s²` |
+| `VzFSM` | `VzVarianceElevatorFSM`, opt-in gravity-aligned 1D vertical-velocity state machine |
+| `F_RR` | Three-digit doorplate grammar: floor digit followed by two-digit room number |
+| Misbinding | Committing a floor lock to the wrong floor index |
 
 ### Repository Layers
 
@@ -77,17 +100,17 @@ ElevaMap is a source-available, barometer-free, read-only perception and multi-f
 | ROS 2 Wrapper | `ros/` | ROS 2 Humble | `handhold_floor_submap_manager.py`, `odin1_floor_submap_manager.py`, `run_handhold_floor_manager.sh` |
 | Offline Eval CLI | `tools/` | Optional `rosbag2_py` | `eval_handhold_bag.py` |
 
-<sub>Reference calibration examples reside under <code>configs/</code>, including <code>configs/odin1_calib_example.yaml</code> and minimal extrinsics snapshot <code>configs/handhold_extrinsics_example.yaml</code>.</sub>
+Reference calibration examples reside under `configs/`, including `configs/odin1_calib_example.yaml` and the minimal numeric extrinsics snapshot `configs/handhold_extrinsics_example.yaml`.
 
 ### Sensor Support Matrix
 
 | Rig | Sensors | Geometry Backend | OCR Image Source | Validation Status |
 |---|---|---|---|---|
 | Odin1 + Jetson Orin Nano | dToF + 400 Hz IMU + FishPoly 1600x1296 | `odin1-fast-lio` LIO-only, or `/odin1/odometry` | `/odin1/image/compressed` into ElevaMap | Deployed and MCAP-verified |
-| Mid-360 + Global-Shutter RGB | Livox Mid-360 + `bayer_gbrg8` camera | External `FAST-LIVO2` fork | `/mid360/camera/image` into ElevaMap | Adapter verified, Pytest 47/47 |
+| Mid-360 + Global-Shutter RGB | Livox Mid-360 + `bayer_gbrg8` camera | External `FAST-LIVO2` fork | `/mid360/camera/image` into ElevaMap | Adapter unit-tested; no real-bag floor lock |
 | Gazebo 3-Floor Sim | Simulated LiDAR + IMU + RGB doorplates | `FAST-LIVO2` with `streaming_en` | Simulated RGB into ElevaMap | Sim-only, 6/6 per case |
 
-<sub>All floor-semantic OCR and SPRT locking run inside <b>ElevaMap</b>, not inside <code>odin1-fast-lio</code>. <code>odin1-fast-lio</code> is a geometry-only LIO backend consuming LiDAR and IMU with no VIO or floor detector; a single Odin1 runs the full floor-recognition stack because ElevaMap subscribes directly to <code>/odin1/image/compressed</code>. <code>FAST-LIVO2</code> streaming submap export defaults to <code>streaming_en: false</code> and has zero real-bag runs to date.</sub>
+Floor recognition always runs inside **ElevaMap**, not inside `odin1-fast-lio`. `odin1-fast-lio` is a geometry-only LIO backend: LiDAR and IMU in, odometry out, with no VIO and no floor detection. The Odin1 RGB stream `/odin1/image/compressed` goes straight into ElevaMap for OCR and SPRT, so a single Odin1 runs the full floor stack. `FAST-LIVO2` streaming submap export defaults to `streaming_en: false` and has no real-bag run yet.
 
 ---
 
@@ -135,10 +158,12 @@ flowchart LR
     class LM,LN,M2,GZ,GP plan;
 ```
 
-1. **Perception & Gating** &mdash; Motion-blur, angular-velocity, semantic-regex, and 3D mounting-height gates filter raw `RapidOCR` detections on `1.10&ndash;2.35 m` corridors while `CabinEnclosureGate`, `SlidingDoorEnterDetector`, and on-demand `ElevatorStickerClassifier` trigger pre-acceleration submap cuts without idle OCR load.
-2. **Deferred SPRT Binding** &mdash; `SPRTFloorReasoner` updates a joint posterior over floors and naming grammars `F_RR`, `FF_RR`, `P_F_RR`, and `EXPLICIT`, requiring at least two spatially deduplicated independent signs and `max P >= 0.90` before locking.
-3. **Opt-In Vertical-Velocity FSM** &mdash; `--elevator-imu-mode legacy_astd` preserves raw `a_std < 0.15 m/s²` cabin stillness as the default; opt-in `vz_fsm` and `hybrid_or` modes add gravity-aligned 1D vertical-velocity variance tracking with endpoint ZUPT for rigid-mount vibration.
-4. **C++20 Parity Core & Planned Cloud Layer** &mdash; `cpp/floor_core/` mirrors the SPRT, `VzVarianceElevatorFSM`, and `SO(3)` leveling math with zero external dependencies. Dashed cloud and Go2 Pro nodes illustrate the planned Roadmap architecture and are not yet implemented.
+See the [Glossary](#glossary) for `L1`, `L2`, `L3`, `a_std`, and `VzFSM`.
+
+1. **Perception and gating:** motion, angular-velocity, text-pattern, and `1.10–2.35 m` 3D mounting-height gates filter `RapidOCR` detections, while `L1`, `L2`, and on-demand `L3` trigger pre-acceleration submap cuts with zero idle OCR load.
+2. **Deferred SPRT binding:** `SPRTFloorReasoner` maintains a joint posterior over floors and pluggable grammars `F_RR`, `FF_RR`, `P_F_RR`, and `EXPLICIT`, requiring at least two spatially deduplicated signs and `max P >= 0.90` before locking.
+3. **Opt-in `VzFSM` mode:** in the Odin1 supervisor, `--elevator-imu-mode legacy_astd` preserves raw `a_std < 0.15 m/s²` cabin stillness as the default; opt-in `vz_fsm` and `hybrid_or` add gravity-aligned vertical-velocity variance tracking with endpoint ZUPT for rigid-mount vibration.
+4. **Planned cloud boundary:** dashed cloud and Go2 Pro nodes illustrate the planned Roadmap architecture and are not yet implemented.
 
 ---
 
@@ -154,17 +179,28 @@ flowchart LR
 | 10 | Full System | **0.5** | **2.15** | **100.0** |
 | 20 | Full System | **2.5** | **2.44** | **95.0** |
 
-<sub>Synthetic <code>600</code>-episode Monte Carlo simulation with <code>200</code> trials per noise level; not a physical robot measurement. Full System combines height and regex gating, grammar prior, and deferred SPRT. Dashes mark metrics not recorded for the baseline configurations in the archived ablation.</sub>
+Synthetic Monte Carlo simulation with `200` trials per noise level, not a robot measurement. Full System adds height and text-pattern gating, a grammar prior, and deferred SPRT; `Mean Doors` counts independent doors observed before locking, and `Prefix 8xxx Acc` measures accuracy on `8`-prefixed room numbers such as `8101`. A dash means the baseline did not record that metric.
 
 ### 2. Archived 3-Floor Gazebo Simulation Cases
 
-| Case | Scenario | Total pts | 1F pts | 2F pts | 3F pts | Max Abs Z Err m ↓ | Verdict Checks ↑ |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `case1_standard` | `F_RR` | 686,638 | 237,463 | 288,016 | 161,159 | **0.075** | **6/6** |
-| `case2_prefix8` | `P_F_RR` | 127,595 | 45,187 | 48,222 | 34,186 | 0.078 | **6/6** |
-| `case3_distractors` | Distractor Reject | 120,074 | 40,761 | 44,067 | 35,246 | 0.121 | **6/6** |
+| Case | Scenario | Max Abs Z Err m ↓ | Verdict Checks ↑ |
+|---|---|---:|---:|
+| `case1_standard` | `F_RR` | 0.075 | **6/6** |
+| `case2_prefix8` | `P_F_RR` | 0.078 | **6/6** |
+| `case3_distractors` | Distractor Reject | 0.121 | **6/6** |
 
-<sub>Archived GUI Gazebo 3-floor L-corridor runs across <code>0.00 / +3.20 / +6.40 m</code> floor slabs, reported per case directly from <code>demo_metrics.json</code>. Each case is an independent simulation run, so point totals are not summed across rows. All three cases pass <code>6/6</code> verdict checks after normalizing the raw JSON key typo <code>"verdict_ checks"</code> in <code>case2_prefix8</code> and <code>case3_distractors</code>. <code>case1_standard</code> logged <code>rc=-11</code> SIGSEGV on <code>fastlivo_mapping</code> shutdown during <code>in_cabin_stationary_pre_accel</code> stop; <code>case2_prefix8</code> OCR memory recorded <code>3102</code>, <code>8101</code>, and <code>B201</code> read as <code>8201</code>. The fresh headless simulation demo above is tracked separately.</sub>
+Each row is an independent archived GUI run over floor slabs at `0.00`, `+3.20`, and `+6.40 m`, read from `demo_metrics.json`. In `case1_standard`, `fastlivo_mapping` exited with `rc=-11` SIGSEGV during shutdown. The fresh headless simulation run above is reported separately.
+
+<details>
+<summary>Point totals and JSON details</summary>
+
+- `case1_standard`: `686,638` total points, split `237,463` on `1F`, `288,016` on `2F`, and `161,159` on `3F`.
+- `case2_prefix8`: `127,595` total points, split `45,187` on `1F`, `48,222` on `2F`, and `34,186` on `3F`; `1F` OCR memory recorded `3102` and `8101`, and `B201` was read as `8201`.
+- `case3_distractors`: `120,074` total points, split `40,761` on `1F`, `44,067` on `2F`, and `35,246` on `3F`.
+- Point counts are not summed across rows because each case is an independent run.
+- Both `case2_prefix8` and `case3_distractors` store verdict flags under the typoed JSON key `"verdict_ checks"`; all six checks are `true` in every case.
+
+</details>
 
 ### 3. Real Go2 Odin1 MCAP Verification — Baseline vs Fixes
 
@@ -182,34 +218,60 @@ flowchart LR
 | `145004` | 16.1 | Distractors Rejected | 149 | — |
 | `145004` | 16.1 | SPRT Outcome | PENDING | Uncut Ride Diverged |
 
-<sub>Real Go2 Odin1 MCAP replay comparing baseline gating against L2/L3 door-close and sticker-OCR supervision plus stair Z-reset and cabin hysteresis fixes. Baseline <code>142901</code> SE3 RMSE against Odin1 odometry was <code>0.149 m</code>. In <code>143512</code>, <code>LOCKED 4F</code> used doors <code>405</code> and <code>435</code>, and the submap cut split cleanly into <code>submap_01</code> with <code>4.55M</code> finite points and <code>submap_02</code> with <code>606k</code> finite points; baseline <code>a_std &gt; 0.5</code> produced zero cuts. In <code>145004</code>, baseline rejected <code>149/149</code> distractors with <code>2F: 0.57</code> and <code>3F: 0.43</code>, while the uncut rigid-mount ride diverged at <code>868.7 s</code>. Prior commit hashes from an unmerged branch are omitted because they are unreachable from this repository history. Sequences <code>142901</code>, <code>143512</code>, and <code>145004</code> overlap with Table 6 below.</sub>
+Replay of real Go2 Odin1 MCAP bags before and after the `L2` and `L3` door and sticker supervision, stair Z-reset, and cabin hysteresis fixes. Sequence `143512` locks `4F` and cuts the submap once, while `145004` still diverges on an uncut ride at `868.7 s`. Benchmark 6 replays the same Odin1 bags offline at `1 Hz` and leaves `143512` in `PENDING`.
+
+<details>
+<summary>Reproducibility details</summary>
+
+- Baseline `142901` SE3 RMSE against Odin1 odometry was `0.149 m`.
+- In `143512`, `LOCKED 4F` used doors `405` and `435`, splitting cleanly into `submap_01` at `4.55M` finite points and `submap_02` at `606k` finite points; baseline `a_std > 0.5` produced zero cuts.
+- In `145004`, baseline rejected `149` of `149` distractors with posteriors `2F: 0.57` and `3F: 0.43`.
+
+</details>
 
 ### 4. 4-Layer Elevator Recognition Cascade Probe
 
 | Stage | TP ↑ | FP ↓ | FN ↓ | TN ↑ | Precision % ↑ | Recall % ↑ | F1 ↑ |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `L1` raw >= 1.5 s | **7** | 11 | **0** | 0 | 38.9 | **100.0** | 0.560 |
-| `L1` hold >= 3.0 s | **7** | 6 | **0** | 5 | 53.8 | **100.0** | 0.700 |
+| `L1` raw >= 1.5 s | 7 | 11 | 0 | 0 | 38.9 | 100.0 | 0.560 |
+| `L1` hold >= 3.0 s | 7 | 6 | 0 | 5 | 53.8 | 100.0 | 0.700 |
 | `L1` + 3D Box/Ceil | 0 | **0** | 7 | **11** | 0.0 | 0.0 | 0.000 |
 | `L1` + `L2` Door Close | 6 | 1 | 1 | 10 | 85.7 | 85.7 | 0.857 |
 | `L1` + `L2` dxy < 0.8 m | 6 | **0** | 1 | **11** | **100.0** | 85.7 | **0.923** |
 | `L1` + `L3` Strict OCR | 6 | **0** | 1 | **11** | **100.0** | 85.7 | **0.923** |
 
-<sub>Small-sample probe over <code>n = 18</code> visually verified forward-facing Odin1 dToF windows. Forward narrow-cone dToF causes 360-degree box/ceiling checks to score <code>0/7</code> hits, whereas 360-degree Mid-360 scans achieve <code>46/61</code> at <code>75.4%</code> and <code>36/46</code> at <code>78.3%</code> on the initial 13-clip subset. Side-wall ride <code>145004_w08</code> with <code>+4.01 m</code> reference delta is missed by <code>L2_enter</code> and <code>L3</code> alone and recovered by <code>VzVarianceElevatorFSM</code> at <code>+4.117 m</code>.</sub>
+Small-sample probe over `18` visually verified forward-facing Odin1 dToF windows, with `7` rides and `11` non-rides. The 3D box and ceiling check scores `0` of `7` because the dToF cone faces forward; on 360-degree Mid-360 scans it hit `46` of `61`. Side-wall ride `145004_w08` is missed by `L2` and `L3` and recovered by `VzFSM` at `+4.117 m` against a `+4.01 m` reference.
 
-### 5. Public `Elevator-LIO` 20-Bag Ablation vs Lightweight `VzVarianceElevatorFSM`
+<details>
+<summary>Subset notes</summary>
 
-On pure round-trip metric vertical closure, upstream C++ `Elevator-LIO` leads substantially at `59/66` rides and `0.012 m` median error. The lightweight, IMU-only `VzVarianceElevatorFSM` recovers `45/66` rides without LiDAR ZUPT while generalizing to rigid-mount Go2 Odin1 sequences where raw `a_std < 0.15 m/s²` triggers zero times.
+On an earlier `13`-clip Mid-360 subset, the 3D box and ceiling check hit `36` of `46` windows, or `78.3%`, compared with `46` of `61`, or `75.4%`, across all clips.
 
-| Config | Rides Hit ↑ | Ref Rides | Ride Rate % ↑ | Median Err m ↓ | MAE m ↓ | Odin1 Hits of 7 ↑ | Odin1 FP of 2 ↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A. Legacy Ours | — | 66 | — | 0.374 | — | 0 | — |
-| B. `Elevator-LIO` | **59** | 66 | **89.4** | **0.012** | — | N/A | N/A |
-| C1. `VzFSM` no-LPF | 36 | 66 | 54.5 | 0.102 | **0.132** | **7** | **0** |
-| C2. `VzFSM` LPF 0.16 s | 45 | 66 | 68.2 | 0.085 | 0.223 | **7** | **0** |
-| D. Full Fusion | 45 | 66 | 68.2 | 0.266 | — | **7** | — |
+</details>
 
-<sub>Evaluated on <code>20/20</code> <code>Elevator-LIO</code> clips against <code>66</code> reference rides; <code>Dormitory4.bag</code> is excluded from the reference denominator because upstream <code>auto_door</code> diverged to <code>-816,743.96 m</code> with zero self-exit commits while our pipeline detected <code>L1=5</code>, <code>L2=4</code>, and <code>Vz=3</code> rides at <code>5.96</code>, <code>-63.403</code>, and <code>-6.008 m</code>. Across <code>20/20</code> clips, upstream <code>Elevator-LIO@61e1546</code> experienced <code>n_diverged_true = 3</code> under <code>auto_door</code>: <code>Mall1</code> at <code>-12.47 m</code> with <code>2/7</code> auto vs <code>7/7</code> and <code>+0.0009 m</code> manual flag, <code>Campus1</code> at <code>-56,833.86 m</code> with <code>0/2</code> auto vs <code>2/2</code> and <code>+0.0998 m</code> manual flag, and <code>Dormitory4</code> with no manual flag. Error definitions follow the archived ablation: <code>B</code> reports round-trip median net delta Z, <code>C1</code> and <code>C2</code> report per-ride median and MAE, and <code>A</code> and <code>D</code> report sequence <code>net_dz</code> error median. Legacy Ours recorded <code>14</code> stationary and <code>58</code> ZUPT windows; Full Fusion recorded <code>L1=61</code> with <code>46/61</code> on 360-degree scans and <code>L2/3=11</code>. Only <code>2/20</code> bags carry cameras: <code>Mall2.bag</code> at luma <code>29.7</code> spotted <code>B2</code> at <code>z=1.59 m</code>, <code>P=98.5%</code>, <code>EXPLICIT</code>, rejected <code>50</code> distractors, and stayed <code>PENDING 1/2</code>; <code>Office3.bag</code> at luma <code>101.0</code> across <code>5,516</code> frames rejected <code>11/11</code> blurred low-height safety stickers with zero false locks.</sub>
+### 5. Public `Elevator-LIO` 20-Bag Ablation vs Lightweight `VzFSM`
+
+`Elevator-LIO` leads on round-trip metric closure; `VzFSM` is IMU-only and works on rigid-mount Odin1 sequences where raw `a_std` never fires.
+
+| Config | Rides Hit of 66 ↑ | Ride Rate % ↑ | Median Err m ↓ | MAE m ↓ | Odin1 Hits of 7 ↑ | Odin1 FP of 2 ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| A. Legacy Ours | — | — | 0.374 | — | 0 | — |
+| B. `Elevator-LIO` | **59** | **89.4** | **0.012** | — | — | — |
+| C1. `VzFSM` no-LPF | 36 | 54.5 | 0.102 | **0.132** | **7** | **0** |
+| C2. `VzFSM` LPF 0.16 s | 45 | 68.2 | 0.085 | 0.223 | **7** | **0** |
+| D. Full Fusion | 45 | 68.2 | 0.266 | — | **7** | — |
+
+Evaluated on `20` public `Elevator-LIO` clips with `66` reference rides; `Dormitory4.bag` is excluded from the denominator because upstream `auto_door` diverged. The Odin1 columns evaluate `100 Hz` cabin slices from the 3-bag Benchmark 3 subset spanning `7` rides and `2` negative windows, whereas Benchmark 6 evaluates all `6` bags at `400 Hz` across `9` rides. Error definitions differ by row family: B reports round-trip median net delta Z, C1 and C2 report per-ride median and MAE, and A and D report per-sequence `net_dz` error median. Compare error values within one definition family only.
+
+<details>
+<summary>Clip divergences, camera bags, and auxiliary counts</summary>
+
+- `Dormitory4.bag`: upstream `auto_door` diverged to `-816,743.96 m` with zero self-exit commits; our pipeline detected `L1=5`, `L2=4`, and `Vz=3` rides at `5.96`, `-63.403`, and `-6.008 m`.
+- Across all `20` clips, upstream `Elevator-LIO@61e1546` experienced `n_diverged_true = 3` under `auto_door`: `Mall1` at `-12.47 m` with `2/7` auto vs `7/7` and `+0.0009 m` manual flag, `Campus1` at `-56,833.86 m` with `0/2` auto vs `2/2` and `+0.0998 m` manual flag, and `Dormitory4` with no manual flag.
+- Legacy Ours recorded `14` stationary and `58` ZUPT windows; Full Fusion recorded `L1=61` with `46/61` on 360-degree scans and `L2/3=11`.
+- Only `2` of `20` clips include cameras: `Mall2.bag` at luma `29.7` spotted `B2` at `z=1.59 m`, `P=98.5%`, `EXPLICIT`, rejected `50` distractors, and stayed `PENDING 1/2`; `Office3.bag` at luma `101.0` across `5,516` frames rejected `11/11` blurred low-height safety stickers with zero false locks.
+
+</details>
 
 ### 6. Self-Recorded Go2 Dual-Jetson Paired Bags
 
@@ -217,47 +279,74 @@ Machine-readable summary: [`docs/benchmarks/self_5pairs_combined_summary.json`](
 
 #### Mid-360 Recorded `FAST-LIVO2` vs Upstream `Elevator-LIO`
 
-| Sequence | Scenario | Dur s | FL2 Status | FL2 Net ΔZ m | EL Rate Hz | EL Status | EL Net ΔZ m | EL `in_ele` s | EL Exits ↓ |
+| Sequence | Scenario | Dur s | `FAST-LIVO2` Status | `FAST-LIVO2` Net ΔZ m | `Elevator-LIO` Rate Hz | `Elevator-LIO` Status | `Elevator-LIO` Net ΔZ m | `in_ele` s | Exit Commits |
 |---|---|---:|---|---:|---:|---|---:|---:|---:|
-| `142901` | Flat 3F | 290 | Converged | -0.258 | 2.0 | FP stuck | -1.901 | 280.6 | 0 |
+| `142901` | Flat 3F | 290 | Converged | -0.258 | 2.0 | False cabin lock | -1.901 | 280.6 | 0 |
 | `143512` | Stairs and elev | 361 | Converged | 2.748 | 2.0 | Diverged | -493356.8 | 69.3 | 0 |
-| `161815` | Flat and stairs | 225 | Pre-diverged | -95375.6 | 2.0 | FP stuck | -2.158 | 221.7 | 0 |
-| `162341` | Stairs and elev | 295 | Pre-diverged | -1003553.8 | 2.0 | Diverged | -89591.5 | 262.2 | 0 |
-| `164609` | Multi-floor drop | 598 | Missed drop | 6.355 | 1.0 | Converged | -4.892 | 55.2 | **1** |
+| `161815` | Flat and stairs | 225 | Diverged in bag | -95375.6 | 2.0 | False cabin lock | -2.158 | 221.7 | 0 |
+| `162341` | Stairs and elev | 295 | Diverged in bag | -1003553.8 | 2.0 | Diverged | -89591.5 | 262.2 | 0 |
+| `164609` | Multi-floor drop | 598 | Missed drop | 6.355 | 1.0 | Converged | -4.892 | 55.2 | 1 |
 
-<sub>Upstream <code>Elevator-LIO@61e1546</code> replay on self-recorded Mid-360 IMU bags using <code>m/s^2</code> at <code>205&ndash;209 Hz</code>. Raw <code>143512</code> Mid-360 MCAP contains a real <code>2.73 s</code> IMU and LiDAR blackout from <code>t_rel=39.96&ndash;42.69 s</code>, corresponding to the <code>40.90&ndash;43.60 s</code> odometry gap noted in the real-world demo above; <code>FAST-LIVO2</code> stayed converged while <code>Elevator-LIO</code> jumped at <code>t=41.2 s</code> and diverged. <code>162341</code> has zero bag gaps with max <code>dt=0.104 s</code> yet diverged at <code>t=185.4 s</code>. <code>164609</code> dropped <code>10.55%</code> of frames at rate <code>2.0</code>, so rate <code>1.0</code> auto-fallback is shown with exit commit <code>&Delta;Z=-9.557 m</code>.</sub>
+Upstream `Elevator-LIO@61e1546` replayed on self-recorded Mid-360 IMU bags using `m/s²` at `205–209 Hz`. Sequence `143512` contains a real `2.73 s` IMU and LiDAR blackout; `FAST-LIVO2` stayed converged while `Elevator-LIO` jumped at `41.2 s` and diverged. Only `164609` produced an `Elevator-LIO` exit commit.
+
+<details>
+<summary>Gap and fallback details</summary>
+
+- In `143512`, the raw Mid-360 MCAP blackout spans `t_rel = 39.96–42.69 s`, matching a `40.90–43.60 s` `FAST-LIVO2` odometry gap.
+- Sequence `162341` has zero bag gaps with max `dt = 0.104 s`, yet `Elevator-LIO` diverged at `t = 185.4 s`.
+- Sequence `164609` dropped `10.55%` of frames at rate `2.0`, so rate `1.0` auto-fallback is reported with exit commit `ΔZ = -9.557 m`.
+
+</details>
 
 #### Single Odin1 Replay Across Paired Sequences and `145004`
 
-| Sequence | Dur s | Net ΔZ m | Z Span m | `a_std` Med m/s² | Legacy Hits | `L2_enter` Hits | `L3` Hits | `VzFSM` Stops | Stair Z Resets | SPRT Outcome |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `142901` | 289.4 | 0.035 | 0.203 | 0.591 | 0 | 0 | 0 | 0 | 0 | LOCKED 3F |
-| `143512` | 361.3 | -0.209 | 4.624 | 0.594 | 0 | 1 | 1 | 1 | 2 | PENDING |
-| `161815` | 224.4 | 0.017 | 1.069 | 0.442 | 0 | 1 | 0 | 0 | 0 | PENDING |
-| `162341` | 294.6 | -0.006 | 5.529 | 0.160 | 0 | 2 | 1 | 1 | 1 | PENDING |
-| `164609` | 597.6 | -0.517 | 14.556 | 0.250 | 0 | 1 | 1 | 0 | 2 | PENDING |
-| `145004` | 964.9 | 14.069 | 24.255 | 0.520 | 0 | 5 | 5 | 6 | 1 | PENDING |
+| Sequence | Dur s | Net ΔZ m | Z Span m | Legacy | `L2` | `L3` | `VzFSM` | SPRT Outcome |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `142901` | 289.4 | 0.035 | 0.203 | 0 | 0 | 0 | 0 | LOCKED 3F |
+| `143512` | 361.3 | -0.209 | 4.624 | 0 | 1 | 1 | 1 | PENDING |
+| `161815` | 224.4 | 0.017 | 1.069 | 0 | 1 | 0 | 0 | PENDING |
+| `162341` | 294.6 | -0.006 | 5.529 | 0 | 2 | 1 | 1 | PENDING |
+| `164609` | 597.6 | -0.517 | 14.556 | 0 | 1 | 1 | 0 | PENDING |
+| `145004` | 964.9 | 14.069 | 24.255 | 0 | 5 | 5 | 6 | PENDING |
 
-<sub>Single-Odin1 replay at <code>floor_vision_lab@9eef641</code>. Sequences <code>142901</code>, <code>143512</code>, and especially <code>145004</code> overlap with Table 3 above under a separate replay configuration, so the two tables are not independent datasets. <code>142901</code> locked <code>3F</code> from <code>3F</code> and <code>336</code> at <code>99.77%</code> confidence; <code>143512</code> stayed <code>PENDING</code> at <code>1 Hz</code> offline replay whereas <code>2 Hz</code> live replay in Table 3 locked <code>4F</code> at <code>99.75%</code>. <code>161815</code> includes one borderline doorway <code>L2_enter</code> false positive at stability <code>0.445/0.45</code>; <code>162341</code> includes one lobby-wait <code>L2_enter</code> hit; <code>164609</code> <code>VzFSM</code> detected motion without finalizing stop. <code>145004</code> contains <code>6</code> real rides, including side-wall ride <code>w05</code> recovered by <code>VzFSM</code> at <code>+4.19 m</code> vs <code>+4.02 m</code> reference.</sub>
+Same bags as Benchmark 3, replayed offline at `1 Hz` on `floor_vision_lab@9eef641`, so Benchmarks 3 and 6 are not independent. Sequence `143512` stays `PENDING` at `1 Hz` here but locks `4F` at `2 Hz` in Benchmark 3.
+
+<details>
+<summary>Median `a_std`, stair resets, and per-sequence notes</summary>
+
+- Median `a_std` values in `m/s²`: `142901` `0.591`, `143512` `0.594`, `161815` `0.442`, `162341` `0.160`, `164609` `0.250`, and `145004` `0.520`.
+- Stair Z resets: `142901` `0`, `143512` `2`, `161815` `0`, `162341` `1`, `164609` `2`, and `145004` `1`.
+- `142901` locked `3F` from `3F` and `336` at `99.77%` confidence; `143512` locked `4F` at `99.75%` under `2 Hz` live replay in Benchmark 3.
+- `161815` includes one borderline doorway `L2` false positive at stability `0.445/0.45`; `162341` includes one lobby-wait `L2` hit; `164609` `VzFSM` detected motion without finalizing stop.
+- `145004` contains `6` real rides, including side-wall ride `w05` recovered by `VzFSM` at `+4.19 m` against a `+4.02 m` reference.
+
+</details>
 
 #### Single-Odin1 Recall Across `n = 9` Real Elevator Rides
 
 | Detector | True Rides Hit ↑ | Total Rides | Recall % ↑ | Non-Ride Hits ↓ | Divergences ↓ |
 |---|---:|---:|---:|---:|---:|
 | `legacy_astd` | 0 | 9 | 0.0 | **0** | **0** |
-| `L2_enter` | 8 | 9 | 88.9 | 2 | **0** |
-| `L3` sticker OCR | 8 | 9 | 88.9 | **0** | **0** |
-| `VzVarianceElevatorFSM` 400 Hz | 8 | 9 | 88.9 | **0** | **0** |
+| `L2` | 8 | 9 | 88.9 | 2 | **0** |
+| `L3` | 8 | 9 | 88.9 | **0** | **0** |
+| `VzFSM` 400 Hz | 8 | 9 | 88.9 | **0** | **0** |
 | `hybrid_or` | **9** | 9 | **100.0** | 2 | **0** |
 
-<sub>Small-sample result across <code>n = 9</code> real rides in the <code>6</code> rigid-mount Go2 Odin1 bags listed above. Every bag recorded median <code>a_std</code> above <code>0.15 m/s^2</code>; even <code>162341_w02</code> with <code>50.7%</code> of samples below <code>0.15</code> failed the continuous <code>0.40 s</code> hold. <code>hybrid_or</code> takes the logical OR of <code>L2_enter</code>, <code>L3</code>, and <code>VzFSM</code>; both non-ride hits originate solely from <code>L2_enter</code>.</sub>
+Nine real rides from `6` rigid-mount Odin1 bags. Median `a_std` exceeded `0.15 m/s²` in every bag, so `legacy_astd` never fires; `hybrid_or` is the logical OR of `L2`, `L3`, and `VzFSM`, and both non-ride hits originate from `L2`.
+
+<details>
+<summary>Window hold note</summary>
+
+Even `162341_w02`, with `50.7%` of samples below `0.15 m/s²`, failed the continuous `0.40 s` hold required by `legacy_astd`.
+
+</details>
 
 ---
 
 ## Diagnostic Figures
 
 <details>
-<summary><b>Expand Simulation and Hardware Diagnostic Figures</b></summary>
+<summary>Expand simulation and hardware diagnostic figures</summary>
 
 <br>
 
@@ -287,17 +376,17 @@ Machine-readable summary: [`docs/benchmarks/self_5pairs_combined_summary.json`](
 
 ## Companion Repos
 
-Because licenses differ across components, GPL-2.0 and GPLv3 repositories are maintained separately and never vendored or submoduled into this `MITNC-1.1` umbrella tree. Full provenance, SPDX aggregation details, and license boundaries live in [`docs/companion_repos.md`](docs/companion_repos.md).
+Because licenses differ across components, GPL-2.0 and GPLv3 repositories live separately and are never vendored or submoduled into this `MITNC-1.1` tree. See [`docs/companion_repos.md`](docs/companion_repos.md) for provenance, ownership, and SPDX details.
 
 | Repository | License | Role | Upstream Base |
 |---|---|---|---|
 | [`DistantHill/ElevaMap`](https://github.com/DistantHill/ElevaMap/tree/v1.0.0) | `MITNC-1.1` | Umbrella supervisor, `floor_reasoner`, `cpp/floor_core`, benchmarks | This repository |
-| [`DistantHill/FAST-LIVO2`](https://github.com/DistantHill/FAST-LIVO2/tree/v1.0.0) | `GPL-2.0-only` | Online 2-DOF gravity prior, Opt A&ndash;D2, canonical Mid-360 YAML | `Robotic-Developer-Road/FAST-LIVO2` |
+| [`DistantHill/FAST-LIVO2`](https://github.com/DistantHill/FAST-LIVO2/tree/v1.0.0) | `GPL-2.0-only` | Online 2-DOF gravity prior, canonical Mid-360 YAML | `Robotic-Developer-Road/FAST-LIVO2` |
 | [`DistantHill/rpg_vikit`](https://github.com/DistantHill/rpg_vikit/tree/v1.0.0) | `GPLv3` + NC notice | Companion vision utilities required by `FAST-LIVO2` | `Robotic-Developer-Road/rpg_vikit` |
 | [`DistantHill/mid360-handhold-kit`](https://github.com/DistantHill/mid360-handhold-kit/tree/v1.0.0) | Mixed `GPL-2.0-only` / `MIT` | Driver and ROS stack, separate `MIT` sync-board firmware, `MIT` IDL stub | Standalone release |
 | [`DistantHill/odin1-fast-lio`](https://github.com/DistantHill/odin1-fast-lio/tree/v1.0.0) | `GPL-2.0-only` | Geometry-only `LID_TYPE=5` LIO backend; no VIO or OCR | `hku-mars/FAST_LIO` |
 
-<sub><code>rpg_vikit</code> carries unresolved upstream license inconsistencies across <code>GPLv3</code>, <code>GPL-2.0-only</code> <code>FAST-LIVO2</code>, and an upstream README non-commercial notice; no commercial-use clearance is promised. <code>mid360-handhold-kit</code> supersedes the archived <code>mid360_agras_t100_lidar_driver</code> fork, keeps <code>GPL-2.0-only</code> driver/ROS packages separate from <code>MIT</code> <code>firmware/sync_board</code> program aggregation, and notes same-author ownership across <code>DistantHill</code> and <code>AkiyamaYukina</code>.</sub>
+`rpg_vikit` carries unresolved upstream license inconsistencies and a non-commercial README notice, so no commercial-use clearance is promised. `mid360-handhold-kit` supersedes the archived `mid360_agras_t100_lidar_driver` fork and keeps `GPL-2.0-only` packages separate from the `MIT` sync-board firmware.
 
 ### Related Work
 
@@ -310,37 +399,41 @@ Because licenses differ across components, GPL-2.0 and GPLv3 repositories are ma
 | Floor Fusion | 4-DoF `SE(2)×ℝ` geometry | Visual OCR and deferred SPRT |
 | Barometer | Optional barometer sensor | Barometer-free |
 | Sensor Inputs | 3D LiDAR, RGB-D, 2D laser, IMU, GNSS | 3D LiDAR, IMU, monocular RGB |
-| Elevator Handling | Floor manager, `mark_floor_change` | L1&ndash;L3 gates, opt-in `VzFSM` |
-| Floor Semantics | None | Zero-training doorplate OCR and SPRT |
-| Cloud-Edge Navigation | None, local Nav2 TF | Planned `LingBot-Map` V1 and `LingBot-Navi` |
+| Elevator Handling | Floor manager, `mark_floor_change` | L1–L3 gates, opt-in `VzFSM` |
+| Floor Semantics | Not provided | Zero-training doorplate OCR and SPRT |
+| Cloud-Edge Navigation | Not provided, local Nav2 TF | Planned `LingBot-Map` V1 and `LingBot-Navi` |
 
-<sub><code>EasyNavigation/StrataSLAM</code> capabilities verified from release <code>v1.3.2</code> at <code>main@b8bd4ea0</code>. ElevaMap focuses on barometer-free visual-semantic floor locking, lightweight <code>VzVarianceElevatorFSM</code> elevator detection on rigid-mount quadruped and handhold rigs without requiring a full LiDAR-odometry stack, a clean-room zero-dependency C++20 core, and planned cloud-edge semantic navigation.</sub>
-
-- *Elevator-LIO*, Zhang et al., 2026, `arXiv:2605.24495` &mdash; public benchmark and conceptual inspiration for the clean-room vertical-velocity variance state machine in `floor_reasoner/elevator_vz_fsm.py`; no GPL source code is copied.
-- [`RapidAI/RapidOCR`](https://github.com/RapidAI/RapidOCR) &mdash; `PP-OCRv4` ONNX runtime powering zero-training visual doorplate and safety-sticker detection.
+`StrataSLAM` capabilities are verified at release `v1.3.2`, `main@b8bd4ea0`.
 
 ---
 
 ## Roadmap
 
-**Planned &mdash; Not Implemented.** The items below define the next-stage cloud-semantics and mobile-robot architecture; no end-to-end cloud-navigation results are claimed in this README.
+Everything below is planned. No cloud-navigation result is claimed.
 
-> **Terminology note:** **Roadmap Plan A** and **Roadmap Plan B** below select the staged engineering carrier path and are distinct from downstream user interaction **Modes A, B, and C** &mdash; language semantic inspection, image-goal navigation, and partial-memory frontier exploration.
+- **Stage 1, selected next step:** a Gazebo multi-floor elevator corridor paired with a persistent cloud `LingBot-Navi` FastAPI and WebSocket service targeting `1–2 s` query latency against `74–113 s` for the current cold CLI. It also covers a Web and Foxglove UI, Go2 Pro deployment readiness, and a `LoRA` fine-tuning audit via `lora.py`; upstream omits `train.py`.
+- **Stage 2:** real dual-Jetson MCAP bags converted into metric per-floor `memory_{1F,2F,...}.npz` maps for `LingBot-Navi`, then Gazebo and Nav2 closed-loop execution and a Go2 Pro read-only dry run with `arm_motors:=false` and no `/lowcmd` publication.
+- **Optional fallback:** `Map2SLAM` for offline mapping on `sm_89` GPUs.
 
-- **Roadmap Plan A &mdash; Selected Next Step, Planned, Not Implemented:** Gazebo multi-floor elevator corridor simulation paired with a persistent cloud `LingBot-Navi` FastAPI/WebSocket service targeting `1&ndash;2 s` query latency versus `74&ndash;113 s` cold CLI startup, Web and Foxglove UI, Go2 Pro deployment readiness, and corner-case `LoRA` fine-tuning audit via `lora.py` &mdash; noting upstream omitted `train.py`.
-- **Roadmap Plan B &mdash; Planned, Not Implemented:** Real dual-Jetson MCAP bags converted into metric per-floor `memory_{1F,2F,...}.npz` maps fed to persistent cloud `LingBot-Navi`, local Web console, Gazebo/Nav2 closed-loop execution, and Go2 Pro read-only dry-run with `arm_motors:=false` and zero `/lowcmd` publication.
-- **Optional Fallback:** `Map2SLAM` for offline metric mapping on compatible `sm_89` GPUs.
+`LingBot-Navi` will offer three interaction modes: language semantic inspection, image-goal navigation, and partial-memory frontier exploration.
 
-### Planned External Dependencies & GPU Compatibility
+### Planned External Dependencies
 
-| Component | License | GPU Arch | PyTorch / Stack | Status | Latency s ↓ | Peak VRAM GiB ↓ |
+| Component | License | GPU Arch | PyTorch / Stack | RTX 5090 Smoke Test | Latency s ↓ | Peak VRAM GiB ↓ |
 |---|---|---|---|---|---:|---:|
 | `LingBot-Map` V1 | `Apache-2.0` | `RTX 5090 sm_120` | `torch 2.8.0+cu128` | PASS | 12.54 | 6.57 |
-| `LingBot-Navi` | `Apache-2.0` | `RTX 5090 sm_120` | `torch 2.8.0+cu128` | PASS | 74.03&ndash;113.32 | — |
+| `LingBot-Navi` | `Apache-2.0` | `RTX 5090 sm_120` | `torch 2.8.0+cu128` | PASS | 74.03–113.32 | — |
 | `Map2SLAM` | `Apache-2.0` | `RTX 5090 sm_120` | `torch 2.5.1+cu121` | FAIL | — | — |
-| `LingBot-Map` v2 | `CC BY-NC 4.0` | Reference only | Not a dependency | Ref Only | — | — |
 
-<sub><code>LingBot-Map</code> V1, <code>LingBot-Navi</code>, and <code>Map2SLAM</code> are <code>Apache-2.0</code>. <code>LingBot-Map v2</code> is <code>CC BY-NC 4.0</code> &mdash; <b>research reference only, not a dependency, non-commercial</b>; no weights are bundled. <code>LingBot-Navi</code> timing reflects cold CLI demo calls reloading <code>16.1 GB</code> weights and <code>5.5 GB</code> scene point cloud per invocation, with <code>gsplat 1.5.3</code> and <code>nvdiffrast 0.4.0</code> compiled for <code>sm_120</code>; verify extension rebuilds if moving to <code>sm_89</code>. <code>Map2SLAM</code> fails on <code>sm_120</code> with missing CUDA kernel images because <code>torch 2.5.1+cu121</code> targets <code>sm_50..sm_90</code> and <code>SageAttention 2.2.0</code> is compiled for <code>sm_89</code>; it runs directly on RTX 4090 and 4090D <code>sm_89</code> GPUs.</sub>
+`LingBot-Map v2` is `CC BY-NC 4.0`, a non-commercial research reference only; it is not a dependency and no weights are bundled. `LingBot-Navi` latency reflects a cold CLI call that reloads `16.1 GB` of weights and a `5.5 GB` scene point cloud per invocation.
+
+<details>
+<summary>CUDA architecture and extension notes</summary>
+
+- `LingBot-Navi` built `gsplat 1.5.3` and `nvdiffrast 0.4.0` for `sm_120`; verify extension rebuilds when switching to `sm_89`.
+- `Map2SLAM` fails on `sm_120` with missing CUDA kernel images because `torch 2.5.1+cu121` targets `sm_50..sm_90` and `SageAttention 2.2.0` is compiled for `sm_89`; it runs directly on RTX 4090 and 4090D `sm_89` GPUs.
+
+</details>
 
 ---
 
@@ -365,7 +458,7 @@ cmake --build cpp/floor_core/build -j
 ctest --test-dir cpp/floor_core/build --output-on-failure
 ```
 
-Expected: `2/2` tests passed with `-DFLOOR_REASONER_ROOT` set, or `1/1` standalone unit test without it, with zero compiler warnings under `-Wall -Wextra -Wpedantic` and Python golden-trace parity max delta `8.549e-15`.
+Expected: `2` of `2` tests pass with `-DFLOOR_REASONER_ROOT` set, or `1` of `1` standalone. Compiler warnings are zero under `-Wall -Wextra -Wpedantic`, and golden-trace parity stays at `8.549e-15`.
 
 ### ROS 2 Humble Edge Supervisor
 
@@ -383,30 +476,36 @@ python3 -m venv --system-site-packages .venv
   --elevator-imu-mode legacy_astd
 ```
 
-Pass `--elevator-imu-mode vz_fsm` or `--elevator-imu-mode hybrid_or` to enable the opt-in `VzVarianceElevatorFSM` on rigid-mount quadruped rigs or handheld Mid-360 deployments. Use `--system-site-packages` on Jetson ROS 2 Humble hosts to preserve the system `numpy==1.21.5` and `aiortc` ABI.
+`--odom-source fastlio2` spawns the managed `fastlio_mapping` subprocess from `odin1-fast-lio` with `odin1.yaml`; use `--odom-source odin1_internal` to subscribe passively to `/odin1/odometry`. In `ros/odin1_floor_submap_manager.py`, pass `--elevator-imu-mode vz_fsm` or `--elevator-imu-mode hybrid_or` to enable `VzFSM` on rigid-mount Odin1 rigs; handheld Mid-360 `VzFSM` is evaluated through the `floor_reasoner` and `floor_core` libraries and benchmarks, not a handhold CLI flag. Use `--system-site-packages` on Jetson ROS 2 Humble hosts to preserve the system `numpy==1.21.5` and `aiortc` ABI.
+
+### Offline Bag Evaluation and Simulation
+
+```bash
+python3 tools/eval_handhold_bag.py /path/to/bag_dir --out-dir ./results/eval_out --ocr-stride-s 0.5
+```
+
+`tools/eval_handhold_bag.py` requires optional `rosbag2_py` and evaluates Mid-360 recordings offline. The Gazebo 3-floor simulation launch package is not bundled in this repository; only procedural doorplate assets and generator live under `sim/`.
 
 ---
 
-## Limitations & Pending Hardware Validation
+## Limitations
 
-- **Metric Z accuracy vs C++ LiDAR-inertial ZUPT:** Upstream C++ `Elevator-LIO` achieves tighter round-trip closure at `0.012 m` median than IMU-only `VzVarianceElevatorFSM`.
-- **Continuous rapid rotation:** `VzVarianceElevatorFSM` intentionally declines to bootstrap gravity under continuous `0.6&ndash;2.1 rad/s` handheld shaking, recording `0/2` on `Office3` and `0/2` on `Office4`.
-- **Mirrored and atrium lobbies:** `CabinEnclosureGate` missed entries in `Campus1` with `L1=0` and `Campus2` with `L1=1`, gating downstream `VzFSM` triggers.
-- **Pending field checks:** Damped-mount A/B testing against the rigid-mount baseline median `a_std` of `0.160&ndash;0.594 m/s^2`, live `400 Hz` online Jetson submap-splitting validation for `hybrid_or`, single-Odin1 downstream integration, and optional narrow-corridor gate hardening for 360-degree Mid-360 `Elevator-LIO` runs remain pending.
+- **Floor-lock evidence:** real floor locks come from two Odin1 bags: `142901` locking `3F`, and `143512` locking `4F` at `2 Hz` in Benchmark 3 and locking both `4F` and `3F` at `0.35 s` stride with `max_angular_vel_rad_s = 2.5 rad/s` in the real-world run above, while remaining `PENDING` under `1 Hz` replay in Benchmark 6. Sequence `145004` stays `PENDING` and diverges on an uncut ride, and no real Mid-360 recording locked a floor. Ride samples are small at `n = 9` and `n = 18`.
+- **Metric Z accuracy:** `Elevator-LIO` closes round trips at `0.012 m` median; `VzFSM` is IMU-only and has a `0.085 m` per-ride median.
+- **Handheld shaking:** `VzFSM` declines to bootstrap gravity under continuous `0.6–2.1 rad/s` rotation, hitting `0` of `2` on `Office3` and `0` of `2` on `Office4`.
+- **Mirrored and atrium lobbies:** `CabinEnclosureGate` missed entries in `Campus1` and `Campus2`, which blocks downstream `VzFSM` triggers.
+- **Pending field checks:** damped-mount A/B testing against the rigid-mount `a_std` baseline of `0.160–0.594 m/s²`, live `400 Hz` Jetson submap-splitting for `hybrid_or`, single-Odin1 downstream integration, and narrow-corridor gate hardening remain pending.
 
 ---
-
-## Safety & Attribution
-
-- Read-only perception and SLAM supervision: publishes zero robot locomotion commands; kinematic and hysteresis gates use strictly monotonic sensor header timestamps.
-- `floor_reasoner/elevator_vz_fsm.py` and `cpp/floor_core/include/floor_core/elevator_vz_fsm.hpp` are clean-room implementations inspired by the vertical-velocity variance state-machine concept in *Elevator-LIO*; zero GPL source code is copied.
 
 ## Acknowledgments
 
-- [`EasyNavigation/StrataSLAM`](https://github.com/EasyNavigation/StrataSLAM), `Apache-2.0`, inspired the 4-layer separation between ROS-free core, simulation assets, ROS 2 wrappers, and offline CLI tools, as well as the inputs-hub-outputs overview diagram layout.
-- *Elevator-LIO*, Zhang et al., 2026, `arXiv:2605.24495`, for the public multi-floor elevator benchmark and vertical-velocity variance concept.
+- [`EasyNavigation/StrataSLAM`](https://github.com/EasyNavigation/StrataSLAM), `Apache-2.0`, inspired the 4-layer separation between ROS-free core, simulation assets, ROS 2 wrappers, and offline CLI tools, as well as the inputs-hub-outputs overview layout.
+- *Elevator-LIO*, Zhang et al., 2026, `arXiv:2605.24495`, for the public multi-floor elevator benchmark and the vertical-velocity variance concept behind our clean-room `VzFSM` implementation.
 - [`RapidAI/RapidOCR`](https://github.com/RapidAI/RapidOCR) for the `PP-OCRv4` ONNX inference engine.
 
 ## License
+
+ElevaMap publishes no locomotion commands. `floor_reasoner/elevator_vz_fsm.py` and `cpp/floor_core/include/floor_core/elevator_vz_fsm.hpp` are clean-room implementations with zero GPL source code copied.
 
 Released under the [MIT + No Capture License, `MITNC-1.1`](LICENSE), SPDX identifier `LicenseRef-MITNC-1.1`. This is a **source-available** license and **not** OSI-approved open source; it grants use, copy, modify, publish, distribute, sublicense, and sell rights except to Excluded Parties defined in Section 2 of [`LICENSE`](LICENSE). External repositories listed in [`docs/companion_repos.md`](docs/companion_repos.md) retain their own licenses.
