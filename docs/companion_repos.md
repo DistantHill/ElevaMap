@@ -32,7 +32,7 @@ ElevaMap follows a **multi-repository topology**. Because component licenses are
 - **License:** `GPL-2.0-only`. Upstream carries a stale `<license>BSD</license>` tag in `package.xml`, which is corrected to `GPL-2.0-only` in the fork.
 - **Additions:** Online 2-DOF gravity prior, Opt A&ndash;D2 adjustments, and canonical Mid-360 runtime configurations including `handhold_opt_ad.yaml`.
 - **Streaming Disclosure:** `streaming_en` defaults to `false` in runtime configs. Streaming submap output has zero real-bag runs to date and is **simulation-validated only**.
-- **Timeline Note:** The `REAL` hero capture `20261228_143512` predates the online 2-DOF gravity prior and Opt A&ndash;D2 commit, so its leveling curve reflects offline pure-gravity pose-graph leveling rather than the online prior.
+- **Timeline Note:** The real-world demo capture `20261228_143512` predates the online 2-DOF gravity prior and Opt A&ndash;D2 commit, so its leveling curve reflects offline pure-gravity pose-graph leveling rather than the online prior.
 
 ### 3. `rpg_vikit` Fork
 
@@ -59,6 +59,7 @@ ElevaMap follows a **multi-repository topology**. Because component licenses are
 
 - **Upstream Origin:** Standalone repository created from a clean working-tree export rather than rewriting legacy history, based on `hku-mars/FAST_LIO` (`GPL-2.0-only`).
 - **Base Difference Note:** Prior to the Odin1 parser commit, `16` files diverged from `hku-mars/FAST_LIO@cc3c9e8b`, including build/package metadata, preprocessing headers, launch files, and flat YAML configs; therefore it is published as a standalone repository with a prominent `GPL-2.0-only` upstream attribution notice.
+- **Scope — Geometry-Only LIO, No VIO / No Floor Detection:** Although Odin1 hardware includes a built-in RGB camera, `odin1-fast-lio` consumes only `/odin1/cloud_raw` and `/odin1/imu` for LiDAR-inertial odometry and submap flushes (we do not run a custom VIO on Odin1; VIO runs only in `FAST-LIVO2` for Mid-360 + global-shutter RGB). All Odin1 visual floor recognition consumes `/odin1/image/compressed` directly inside **`ElevaMap`** (`ros/odin1_floor_submap_manager.py` + `floor_reasoner/`). A single Odin1 sensor therefore runs the full OCR + SPRT floor-binding pipeline end to end.
 - **Additions & Exclusions:** Adds `LID_TYPE=5` Odin1 point parsing, launch files, configs, and fixes `fast_lio/package.xml` from `BSD` to `GPL-2.0-only`. Excludes unrelated perception workspaces, neural weights, `aloam_velodyne`, recorded bags, and build artifacts.
 - **Bundled `livox_interfaces`:** Matches `Livox-SDK/livox_ros2_driver` verbatim and is distributed under `MIT` (`Copyright 2019 Livox`); upstream `LICENSE.txt` retains a stale ROS 1 path reference `livox_ros_driver/msg/` from copy-paste.
 

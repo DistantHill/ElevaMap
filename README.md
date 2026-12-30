@@ -13,7 +13,8 @@
 </p>
 
 <p>
-  <a href="#hero-runs">Hero Runs</a> &middot;
+  <a href="#multi-floor-results">Results</a> &middot;
+  <a href="#overview">Overview</a> &middot;
   <a href="#benchmarks">Benchmarks</a> &middot;
   <a href="#companion-repos">Companion Repos</a> &middot;
   <a href="#roadmap">Roadmap</a> &middot;
@@ -24,25 +25,31 @@
 
 ---
 
-## Hero Runs
+## Multi-Floor Results
 
-<h4 align="center"><code>REAL</code> &mdash; Mid-360 + Global-Shutter RGB Indoor Multi-Floor Run</h4>
-
-<p align="center">
-  <img src="docs/media/hero_real.gif" alt="ElevaMap REAL hero run: single-clock Mid-360 and RGB indoor stairs, 4F corridor OCR, and closed-cabin elevator ride" width="100%">
-</p>
-
-<sub><b>REAL</b> single-bag, single-clock capture <code>20261228_143512</code>: <code>360.2 s</code> recorded, rendered up to <code>318.0 s</code> to exclude post-run footage, with vending-machine posters and site-name signage blurred and redacted, and no GPS or site names displayed. Recorded on 2026-12-28 at 14:35, <b>before</b> the online 2-DOF gravity prior and Opt A&ndash;D2 commit in the external <code>FAST-LIVO2</code> fork; trajectory leveling shown is <b>offline pure-gravity pose-graph</b> leveling, shifting median tilt from <code>0.9&deg;</code> to <code>0.8&deg;</code> and <code>&Delta;Z_net</code> from <code>+2.748 m</code> raw to <code>+2.734 m</code> leveled across the <code>3F</code> and <code>4F</code> slabs separated by <code>+2.9 m</code>, with <code>201,124</code> voxel-thinned points cached up to <code>318 s</code>. Explicitly discloses a real <code>2.70 s</code> odometry blackout from <code>40.90&ndash;43.60 s</code> and a closed-cabin elevator ride from <code>292.0&ndash;304.0 s</code>. Dense <code>floor_reasoner</code> evaluation across <code>650</code> frames at <code>0.5 s</code> stride logged <code>25</code> OCR hit frames including <code>411.421</code> and <code>401-403</code>, <code>0</code> cabin-enclosure triggers, and final state <code>PENDING</code> at uniform <code>P_max = 0.083</code> with zero fabricated detections or locks. Streaming submap export in <code>FAST-LIVO2</code> defaults to <code>streaming_en: false</code> and is simulation-validated only, with zero real-bag streaming runs yet. Preview GIF: <code>960&times;405</code>, <code>9 FPS</code>, <code>79</code> frames, <code>8.78 s</code>, <code>1.82 MiB</code>; <a href="https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_real.mp4">full MP4</a>: <code>1280&times;540</code>, <code>951.5 KB</code>.</sub>
-
-<br>
-
-<h4 align="center"><code>SIM</code> &mdash; Headless Gazebo 3-Floor L-Corridor Simulation</h4>
+### Real-World Indoor Run
 
 <p align="center">
-  <img src="docs/media/hero_sim.gif" alt="ElevaMap SIM hero run: Gazebo 3-floor L-corridor with deferred SPRT floor locking and Z-up point-cloud accumulation" width="100%">
+  <img src="docs/media/hero_real.gif" alt="Real-world Mid-360 and RGB indoor run showing elevator transition detection, floor semantics, and IMU-coupled Z-axis trajectory" width="100%">
 </p>
 
-<sub><b>SIM</b> clean headless single-clock Gazebo <code>case1_standard</code> re-run under loopback DDS isolation: <code>242.02 s</code> simulated time and <code>279.66 s</code> wall time, yielding <code>131,288</code> band-filtered mapped points across <code>1F</code> <code>43,948</code>, <code>2F</code> <code>49,185</code>, and <code>3F</code> <code>38,155</code>, with raw final snapshot total <code>131,629</code> points. Slab <code>z_p05</code> values are <code>0.015 m</code>, <code>3.204 m</code>, and <code>6.442 m</code> with <code>max |Z_err| = 0.120 m</code> and <code>6/6</code> verdict checks passed, locking <code>2F</code> on doors <code>201</code> and <code>202</code> at <code>P = 0.999376</code> and <code>3F</code> on doors <code>301</code> and <code>302</code> at <code>P = 0.999320</code> under grammar <code>F_RR</code>. During submap cuts on <code>in_cabin_stationary_pre_accel</code> SIGINT stops, <code>fastlivo_mapping</code> logged expected <code>rc=-11</code> SIGSEGV exits. This fresh headless capture is reported separately from the archived 3-case GUI benchmark table below. Preview GIF: <code>960&times;405</code>, <code>9 FPS</code>, <code>128</code> colors, <code>1.75 MiB</code>; <a href="https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_sim.mp4">full MP4</a>: <code>1280&times;540</code>, <code>15 FPS</code>, <code>8.80 s</code>, <code>886.0 KB</code>.</sub>
+Single synchronized Mid-360 and RGB recording demonstrating elevator-transition detection and floor-sign semantics fused with IMU motion for stable floor and Z-axis tracking. Recorded prior to the online 2-DOF gravity prior in `FAST-LIVO2`, so the trajectory uses offline gravity pose-graph leveling. Watch the [full real-world MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_real.mp4).
+
+### Gazebo 3-Floor Simulation
+
+<p align="center">
+  <img src="docs/media/hero_sim.gif" alt="Gazebo 3-floor corridor simulation passing 6/6 multi-floor verification checks with sequential floor locking and Z-axis alignment" width="100%">
+</p>
+
+Headless Gazebo 3-floor corridor simulation: **6/6 verification checks passed**, locking `2F` and `3F` in sequence with Z-axis alignment. Watch the [full simulation MP4](https://github.com/DistantHill/ElevaMap/releases/download/v1.0.0/hero_sim.mp4).
+
+<details>
+<summary>Run provenance and disclosures</summary>
+
+- **Real-world run (`20261228_143512`):** Single-bag, single-clock capture recorded on 2026-12-28 at 14:35, before the online 2-DOF gravity prior and Opt A&ndash;D2 commit in `FAST-LIVO2`; displays offline pure-gravity pose-graph leveling with median tilt shifting from `0.9°` to `0.8°`. Includes a real `2.70 s` odometry blackout at `40.90&ndash;43.60 s` and a closed-cabin elevator ride at `292.0&ndash;304.0 s`. Vending posters and site signage are blurred and redacted; no GPS or site names are shown. Dense evaluation stayed `PENDING` at uniform `P_max = 0.083` with zero fabricated locks; `FAST-LIVO2` streaming export defaults to `streaming_en: false` and is simulation-validated only.
+- **Simulation run (`case1_standard`):** Clean headless re-run under loopback DDS isolation, reported separately from the archived 3-case GUI table below; `max |Z_err| = 0.120 m`, locking `2F` and `3F` under grammar `F_RR`. `fastlivo_mapping` logged expected `rc=-11` SIGSEGV exits during `in_cabin_stationary_pre_accel` submap cuts.
+
+</details>
 
 ---
 
@@ -74,13 +81,13 @@ ElevaMap is a source-available, barometer-free, read-only perception and multi-f
 
 ### Sensor Support Matrix
 
-| Rig | Sensors | SLAM Backend | Validation Status |
-|---|---|---|---|
-| Odin1 + Jetson Orin Nano | dToF + 400 Hz IMU + FishPoly 1600x1296 | Managed `odin1-fast-lio` or `/odin1/odometry` | Deployed and MCAP-verified |
-| Mid-360 + Global-Shutter RGB | Livox Mid-360 + `bayer_gbrg8` camera | External `FAST-LIVO2` fork | Adapter verified, Pytest 47/47 |
-| Gazebo 3-Floor Sim | Simulated LiDAR + IMU + RGB doorplates | `FAST-LIVO2` with `streaming_en` | Sim-only, 6/6 per case |
+| Rig | Sensors | Geometry Backend | OCR Image Source | Validation Status |
+|---|---|---|---|---|
+| Odin1 + Jetson Orin Nano | dToF + 400 Hz IMU + FishPoly 1600x1296 | `odin1-fast-lio` LIO-only, or `/odin1/odometry` | `/odin1/image/compressed` into ElevaMap | Deployed and MCAP-verified |
+| Mid-360 + Global-Shutter RGB | Livox Mid-360 + `bayer_gbrg8` camera | External `FAST-LIVO2` fork | `/mid360/camera/image` into ElevaMap | Adapter verified, Pytest 47/47 |
+| Gazebo 3-Floor Sim | Simulated LiDAR + IMU + RGB doorplates | `FAST-LIVO2` with `streaming_en` | Simulated RGB into ElevaMap | Sim-only, 6/6 per case |
 
-<sub><code>FAST-LIVO2</code> streaming submap export defaults to <code>streaming_en: false</code> and has zero real-bag runs to date.</sub>
+<sub>All floor-semantic OCR and SPRT locking run inside <b>ElevaMap</b>, not inside <code>odin1-fast-lio</code>. <code>odin1-fast-lio</code> is a geometry-only LIO backend consuming LiDAR and IMU with no VIO or floor detector; a single Odin1 runs the full floor-recognition stack because ElevaMap subscribes directly to <code>/odin1/image/compressed</code>. <code>FAST-LIVO2</code> streaming submap export defaults to <code>streaming_en: false</code> and has zero real-bag runs to date.</sub>
 
 ---
 
@@ -90,9 +97,9 @@ ElevaMap is a source-available, barometer-free, read-only perception and multi-f
 flowchart LR
     subgraph EDGE["Edge Stack — Implemented"]
         direction TB
-        S["Mid-360 / Odin1\n+ IMU + Camera"] --> O["FAST-LIVO2 / odin1-fast-lio\nexternal GPL-2.0 repos"]
-        S --> G["L1 / L2 / L3 + opt-in VzFSM\nread-only elevator gates"]
-        S --> V["Async RapidOCR\n3D height 1.10-2.35 m"]
+        SL["LiDAR + IMU topics\nMid-360 / Odin1 cloud_raw + imu"] --> O["FAST-LIVO2 / odin1-fast-lio\nexternal GPL-2.0 geometry backends"]
+        SC["RGB camera topic\n/odin1/image/compressed or /mid360/camera/image"] --> V["Async RapidOCR\n3D height 1.10-2.35 m"]
+        SL --> G["L1 / L2 / L3 + opt-in VzFSM\nread-only elevator gates"]
         V --> R["Python floor_reasoner\nSPRT deferred lock"]
         G --> M["Submap Supervisor\nmanifest + cut trigger"]
         O --> M
@@ -123,7 +130,7 @@ flowchart LR
     classDef impl fill:#EFF6FF,stroke:#1D5B9B,stroke-width:1.6px,color:#1E293B;
     classDef core fill:#ECFDF5,stroke:#1F7A5C,stroke-width:1.6px,color:#1E293B;
     classDef plan fill:#F8FAFC,stroke:#64748B,stroke-width:1.4px,stroke-dasharray:5 4,color:#334155;
-    class S,O,G,V,R,M impl;
+    class SL,SC,O,G,V,R,M impl;
     class C core;
     class LM,LN,M2,GZ,GP plan;
 ```
@@ -157,7 +164,7 @@ flowchart LR
 | `case2_prefix8` | `P_F_RR` | 127,595 | 45,187 | 48,222 | 34,186 | 0.078 | **6/6** |
 | `case3_distractors` | Distractor Reject | 120,074 | 40,761 | 44,067 | 35,246 | 0.121 | **6/6** |
 
-<sub>Archived GUI Gazebo 3-floor L-corridor runs across <code>0.00 / +3.20 / +6.40 m</code> floor slabs, reported per case directly from <code>demo_metrics.json</code>. Each case is an independent simulation run, so point totals are not summed across rows. All three cases pass <code>6/6</code> verdict checks after normalizing the raw JSON key typo <code>"verdict_ checks"</code> in <code>case2_prefix8</code> and <code>case3_distractors</code>. <code>case1_standard</code> logged <code>rc=-11</code> SIGSEGV on <code>fastlivo_mapping</code> shutdown during <code>in_cabin_stationary_pre_accel</code> stop; <code>case2_prefix8</code> OCR memory recorded <code>3102</code>, <code>8101</code>, and <code>B201</code> read as <code>8201</code>. The fresh headless <code>hero_sim.gif</code> re-run above is tracked separately at <code>131,288</code> band-filtered points and <code>0.120 m</code> max error.</sub>
+<sub>Archived GUI Gazebo 3-floor L-corridor runs across <code>0.00 / +3.20 / +6.40 m</code> floor slabs, reported per case directly from <code>demo_metrics.json</code>. Each case is an independent simulation run, so point totals are not summed across rows. All three cases pass <code>6/6</code> verdict checks after normalizing the raw JSON key typo <code>"verdict_ checks"</code> in <code>case2_prefix8</code> and <code>case3_distractors</code>. <code>case1_standard</code> logged <code>rc=-11</code> SIGSEGV on <code>fastlivo_mapping</code> shutdown during <code>in_cabin_stationary_pre_accel</code> stop; <code>case2_prefix8</code> OCR memory recorded <code>3102</code>, <code>8101</code>, and <code>B201</code> read as <code>8201</code>. The fresh headless simulation demo above is tracked separately.</sub>
 
 ### 3. Real Go2 Odin1 MCAP Verification — Baseline vs Fixes
 
@@ -218,7 +225,7 @@ Machine-readable summary: [`docs/benchmarks/self_5pairs_combined_summary.json`](
 | `162341` | Stairs and elev | 295 | Pre-diverged | -1003553.8 | 2.0 | Diverged | -89591.5 | 262.2 | 0 |
 | `164609` | Multi-floor drop | 598 | Missed drop | 6.355 | 1.0 | Converged | -4.892 | 55.2 | **1** |
 
-<sub>Upstream <code>Elevator-LIO@61e1546</code> replay on self-recorded Mid-360 IMU bags using <code>m/s^2</code> at <code>205&ndash;209 Hz</code>. Raw <code>143512</code> Mid-360 MCAP contains a real <code>2.73 s</code> IMU and LiDAR blackout from <code>t_rel=39.96&ndash;42.69 s</code>, corresponding to the <code>40.90&ndash;43.60 s</code> odometry gap shown in the <code>REAL</code> hero run above; <code>FAST-LIVO2</code> stayed converged while <code>Elevator-LIO</code> jumped at <code>t=41.2 s</code> and diverged. <code>162341</code> has zero bag gaps with max <code>dt=0.104 s</code> yet diverged at <code>t=185.4 s</code>. <code>164609</code> dropped <code>10.55%</code> of frames at rate <code>2.0</code>, so rate <code>1.0</code> auto-fallback is shown with exit commit <code>&Delta;Z=-9.557 m</code>.</sub>
+<sub>Upstream <code>Elevator-LIO@61e1546</code> replay on self-recorded Mid-360 IMU bags using <code>m/s^2</code> at <code>205&ndash;209 Hz</code>. Raw <code>143512</code> Mid-360 MCAP contains a real <code>2.73 s</code> IMU and LiDAR blackout from <code>t_rel=39.96&ndash;42.69 s</code>, corresponding to the <code>40.90&ndash;43.60 s</code> odometry gap noted in the real-world demo above; <code>FAST-LIVO2</code> stayed converged while <code>Elevator-LIO</code> jumped at <code>t=41.2 s</code> and diverged. <code>162341</code> has zero bag gaps with max <code>dt=0.104 s</code> yet diverged at <code>t=185.4 s</code>. <code>164609</code> dropped <code>10.55%</code> of frames at rate <code>2.0</code>, so rate <code>1.0</code> auto-fallback is shown with exit commit <code>&Delta;Z=-9.557 m</code>.</sub>
 
 #### Single Odin1 Replay Across Paired Sequences and `145004`
 
@@ -288,7 +295,7 @@ Because licenses differ across components, GPL-2.0 and GPLv3 repositories are ma
 | [`DistantHill/FAST-LIVO2`](https://github.com/DistantHill/FAST-LIVO2/tree/v1.0.0) | `GPL-2.0-only` | Online 2-DOF gravity prior, Opt A&ndash;D2, canonical Mid-360 YAML | `Robotic-Developer-Road/FAST-LIVO2` |
 | [`DistantHill/rpg_vikit`](https://github.com/DistantHill/rpg_vikit/tree/v1.0.0) | `GPLv3` + NC notice | Companion vision utilities required by `FAST-LIVO2` | `Robotic-Developer-Road/rpg_vikit` |
 | [`DistantHill/mid360-handhold-kit`](https://github.com/DistantHill/mid360-handhold-kit/tree/v1.0.0) | Mixed `GPL-2.0-only` / `MIT` | Driver and ROS stack, separate `MIT` sync-board firmware, `MIT` IDL stub | Standalone release |
-| [`DistantHill/odin1-fast-lio`](https://github.com/DistantHill/odin1-fast-lio/tree/v1.0.0) | `GPL-2.0-only` | Standalone `LID_TYPE=5` Odin1 parser and `MIT` `livox_interfaces` | `hku-mars/FAST_LIO` |
+| [`DistantHill/odin1-fast-lio`](https://github.com/DistantHill/odin1-fast-lio/tree/v1.0.0) | `GPL-2.0-only` | Geometry-only `LID_TYPE=5` LIO backend; no VIO or OCR | `hku-mars/FAST_LIO` |
 
 <sub><code>rpg_vikit</code> carries unresolved upstream license inconsistencies across <code>GPLv3</code>, <code>GPL-2.0-only</code> <code>FAST-LIVO2</code>, and an upstream README non-commercial notice; no commercial-use clearance is promised. <code>mid360-handhold-kit</code> supersedes the archived <code>mid360_agras_t100_lidar_driver</code> fork, keeps <code>GPL-2.0-only</code> driver/ROS packages separate from <code>MIT</code> <code>firmware/sync_board</code> program aggregation, and notes same-author ownership across <code>DistantHill</code> and <code>AkiyamaYukina</code>.</sub>
 
