@@ -1,0 +1,184 @@
+<!-- Auto-generated Gazebo Sign Snippets -->
+<!-- Add <repo_root>/sim/gazebo_signs/models to IGN_GAZEBO_RESOURCE_PATH -->
+
+<!-- case1_standard: 101 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_101_inst</name>
+  <uri>model://sign_101</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 102 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_102_inst</name>
+  <uri>model://sign_102</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 103 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_103_inst</name>
+  <uri>model://sign_103</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 201 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_201_inst</name>
+  <uri>model://sign_201</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 202 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_202_inst</name>
+  <uri>model://sign_202</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 203 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_203_inst</name>
+  <uri>model://sign_203</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 301 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_301_inst</name>
+  <uri>model://sign_301</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 302 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_302_inst</name>
+  <uri>model://sign_302</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case1_standard: 303 (0.46m x 0.21m, z~1.55m) -->
+<include>
+  <name>sign_303_inst</name>
+  <uri>model://sign_303</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8101 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8101_inst</name>
+  <uri>model://sign_8101</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8102 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8102_inst</name>
+  <uri>model://sign_8102</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8103 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8103_inst</name>
+  <uri>model://sign_8103</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8201 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8201_inst</name>
+  <uri>model://sign_8201</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8202 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8202_inst</name>
+  <uri>model://sign_8202</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8203 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8203_inst</name>
+  <uri>model://sign_8203</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8301 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8301_inst</name>
+  <uri>model://sign_8301</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8302 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8302_inst</name>
+  <uri>model://sign_8302</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case2_prefix8: 8303 (0.52m x 0.22m, z~1.55m) -->
+<include>
+  <name>sign_8303_inst</name>
+  <uri>model://sign_8303</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case3_distractor: 全场199元 (0.62m x 0.26m, z~1.55m) -->
+<include>
+  <name>sign_promo_199_inst</name>
+  <uri>model://sign_promo_199</uri>
+  <pose>0.0 0.0 1.55 0 0 0</pose>
+</include>
+
+<!-- case3_distractor: 消防119 (0.46m x 0.21m, z~0.62m) -->
+<include>
+  <name>sign_fire_119_inst</name>
+  <uri>model://sign_fire_119</uri>
+  <pose>0.0 0.0 0.62 0 0 0</pose>
+</include>
+
+<!-- case3_distractor: 配电箱308 (0.5m x 0.22m, z~0.45m) -->
+<include>
+  <name>sign_elec_308_inst</name>
+  <uri>model://sign_elec_308</uri>
+  <pose>0.0 0.0 0.45 0 0 0</pose>
+</include>
+
+<!-- case3_distractor: 限高2.2m (0.52m x 0.22m, z~2.2m) -->
+<include>
+  <name>sign_limit_2p2m_inst</name>
+  <uri>model://sign_limit_2p2m</uri>
+  <pose>0.0 0.0 2.20 0 0 0</pose>
+</include>
+
+<!-- explicit: 1F (0.36m x 0.22m, z~1.65m) -->
+<include>
+  <name>sign_floor_1f_inst</name>
+  <uri>model://sign_floor_1f</uri>
+  <pose>0.0 0.0 1.65 0 0 0</pose>
+</include>
+
+<!-- explicit: 2F (0.36m x 0.22m, z~1.65m) -->
+<include>
+  <name>sign_floor_2f_inst</name>
+  <uri>model://sign_floor_2f</uri>
+  <pose>0.0 0.0 1.65 0 0 0</pose>
+</include>
+
+<!-- explicit: 3F (0.36m x 0.22m, z~1.65m) -->
+<include>
+  <name>sign_floor_3f_inst</name>
+  <uri>model://sign_floor_3f</uri>
+  <pose>0.0 0.0 1.65 0 0 0</pose>
+</include>
+
+<!-- explicit: B1 (0.36m x 0.22m, z~1.65m) -->
+<include>
+  <name>sign_floor_b1_inst</name>
+  <uri>model://sign_floor_b1</uri>
+  <pose>0.0 0.0 1.65 0 0 0</pose>
+</include>

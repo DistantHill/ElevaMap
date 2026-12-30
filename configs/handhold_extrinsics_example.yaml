@@ -1,0 +1,10 @@
+# Minimal reasoner-only extrinsics snapshot for the handhold-rig camera/LiDAR/IMU setup.
+# Full GPL-2.0 FAST-LIVO2 runtime configs live in the external DistantHill/FAST-LIVO2 fork.
+extrin_calib:
+  extrinsic_T: [-0.011, -0.02329, 0.04412]
+  extrinsic_R: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  # lidar -> camera (optical axis ~18.9 deg pitched up above lidar xy plane)
+  Rcl: [-0.007852, -0.999964, -0.003104,
+        0.312711, 0.000493, -0.949848,
+        0.949816, -0.008429, 0.312696]
+  Pcl: [-0.00425, -0.07790, -0.03329]

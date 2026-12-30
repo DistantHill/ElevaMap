@@ -1,0 +1,18 @@
+# Pinhole camera intrinsics for the handhold-rig global-shutter sensor:
+# Hikrobot MV-CU013-A0UC, 1280 x 1024, with the MVL-HF0628M-6MPE (6 mm) lens.
+# Calibrated 2026-12-27 (OpenCV checkerboard calibration): 34 images, 9 x 6 inner corners, 25.00 mm squares,
+# board 0.33-1.23 m away, RMS 0.161 px. d0..d3 = k1 k2 p1 p2 (radial-tangential, k3 fixed to 0).
+# Focal length 1313 px x 4.8 um = 6.30 mm (nominal 6 mm). Valid only for the current focus setting: lock the focus
+# ring, recalibrate after moving it. The aperture can be changed for the light without recalibrating.
+cam_model: Pinhole
+cam_width: 1280
+cam_height: 1024
+scale: 0.5            # FAST-LIVO2 works on the image scaled by this
+cam_fx: 1312.7252
+cam_fy: 1313.0245
+cam_cx: 637.9531
+cam_cy: 500.6717
+cam_d0: -0.076801     # k1
+cam_d1: 0.127038      # k2
+cam_d2: -0.000674     # p1
+cam_d3: -0.000261      # p2

@@ -1,0 +1,16 @@
+# Minimal pure-Python runtime and test dependencies for floor_vision_lab.
+# Compatible with Jetson Orin Nano (Python 3.10 + system numpy==1.21.5 ABI).
+# On Jetson ROS 2 Humble hosts, prefer:
+#   python3 -m venv --system-site-packages .venv
+#   .venv/bin/pip install --no-deps rapidocr_onnxruntime==1.4.4 Shapely==1.8.5.post1 pyclipper==1.4.0 tqdm
+numpy>=1.21.5,<2.0
+opencv-python-headless>=4.5.4
+Pillow>=9.0.1
+PyYAML>=5.4.1
+scipy>=1.8.0
+onnxruntime>=1.12.1
+rapidocr-onnxruntime==1.4.4
+Shapely>=1.8.5.post1
+pyclipper>=1.4.0
+tqdm>=4.64.0
+pytest>=6.2.5

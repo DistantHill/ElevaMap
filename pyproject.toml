@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "elevamap"
+version = "0.1.0"
+description = "Floor-aware multi-floor SLAM supervision, SPRT doorplate binding, elevator ride FSM, and C++20 reference core"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "opencv-python-headless",
+    "Pillow",
+    "rapidocr_onnxruntime",
+]
+
+[tool.setuptools.packages.find]
+include = ["floor_reasoner*"]

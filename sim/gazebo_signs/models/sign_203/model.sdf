@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<sdf version="1.8">
+  <model name="sign_203">
+    <static>true</static>
+    <link name="plaque_link">
+      <visual name="plaque_visual">
+        <cast_shadows>false</cast_shadows>
+        <geometry>
+          <mesh>
+            <uri>model://sign_203/meshes/sign_203.obj</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1.0 1.0 1.0 1.0</ambient>
+          <diffuse>1.0 1.0 1.0 1.0</diffuse>
+          <specular>0.12 0.12 0.12 1.0</specular>
+          <emissive>0.18 0.18 0.18 1.0</emissive>
+          <pbr>
+            <metal>
+              <albedo_map>model://sign_203/materials/textures/203.png</albedo_map>
+              <roughness>0.55</roughness>
+              <metalness>0.08</metalness>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
